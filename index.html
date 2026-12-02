@@ -146,6 +146,11 @@
       .msg { margin-top: 12px; font-size: 0.92rem; min-height: 1.3em; }
       .msg.ok { color: var(--green); font-weight: 600; }
       .msg.err { color: var(--red); font-weight: 600; }
+      .btn:disabled { opacity: 0.6; cursor: wait; }
+
+      .sync-note { font-size: 0.85rem; color: var(--ink-soft); margin: 0 0 12px; min-height: 1.2em; }
+      .sync-note.ok { color: var(--green); font-weight: 600; }
+      .sync-note.warn { color: var(--warn-ink); font-weight: 600; }
 
       textarea#rekapText {
         width: 100%;
@@ -325,13 +330,14 @@
       <section class="card" aria-labelledby="monTitle">
         <h2 id="monTitle">Monitor Progress Toko, AC &amp; AM</h2>
         <p class="sub">Ringkasan untuk tanggal <strong id="monDateLabel">1 Desember 2026</strong>. Toko yang belum input ditandai kuning-oranye.</p>
+        <div class="sync-note" id="syncStatus" aria-live="polite">Memuat data terbaru dari database…</div>
 
         <div class="branch-panel" id="branchPanel"></div>
         <div class="am-grid" id="amGrid"></div>
         <div id="acSections"></div>
       </section>
 
-      <footer class="note">Halaman ini hanya menghitung di perangkat ini selama halaman terbuka — tidak ada data yang disimpan atau dikirim ke mana pun.</footer>
+      <footer class="note">Data laporan tersimpan di database bersama (Google Sheet) — input dari toko langsung tampil di monitor untuk semua yang membuka halaman ini.</footer>
     </div>
 
     <script>
@@ -427,6 +433,11 @@
         "W395": [39, 36]
       };
 
+      /* ============ DATABASE LIVE (Google Sheet via Apps Script) ============ */
+      var API_URL = "https://script.google.com/macros/s/AKfycby7g91QKkR3E7kSL4QRVJejRioCdHNwNm3mMG8ktw5TPdkgYYUD20tllPfS_g2EyfeJSg/exec";
+      var apiEntries = null; /* semua entries dari API; null = belum pernah berhasil dimuat */
+      var apiLive = false;
+
       var GATE = 98;
       var TOTAL_STORES = 0;
       var STORE_INDEX = {}; /* code -> {code, short, name, ac, am} */
@@ -439,8 +450,10 @@
         });
       });
 
-      /* entries: code -> {total, ontime} untuk tanggal terpilih (hanya di memori sesi) */
+      /* entries: code -> {total, ontime} untuk tanggal terpilih */
       var entries = {};
+      /* localOnly: iso -> {code: {total, ontime}} — input sesi ini yang belum tersimpan ke database (API gagal) */
+      var localOnly = {};
 
       /* ================= HELPERS ================= */
       function fmtNum(n) {
@@ -477,11 +490,77 @@
       /* ================= STATE PER TANGGAL ================= */
       function loadEntriesForDate(iso) {
         entries = {};
-        if (iso === SEED_DATE) {
+        if (apiLive && apiEntries) {
+          /* Data utama: entries dari database untuk tanggal ini */
+          apiEntries.forEach(function (row) {
+            if (row && row.tanggal === iso && STORE_INDEX[row.kode]) {
+              var t = parseInt(row.total, 10), o = parseInt(row.ontime, 10);
+              if (!isNaN(t) && !isNaN(o)) entries[row.kode] = { total: t, ontime: o };
+            }
+          });
+        } else if (iso === SEED_DATE) {
+          /* Cadangan: data awal 1 Desember 2026 yang tertempel di halaman */
           Object.keys(SEED).forEach(function (code) {
             entries[code] = { total: SEED[code][0], ontime: SEED[code][1] };
           });
         }
+        /* Input sesi ini yang belum tersimpan tetap tampil (monitor & rekap) */
+        var lo = localOnly[iso];
+        if (lo) {
+          Object.keys(lo).forEach(function (code) { entries[code] = lo[code]; });
+        }
+      }
+
+      /* ================= DATABASE LIVE ================= */
+      var syncStatus = document.getElementById("syncStatus");
+      function setSyncStatus(mode, text) {
+        if (!syncStatus) return;
+        syncStatus.textContent = text;
+        syncStatus.className = "sync-note" + (mode ? " " + mode : "");
+      }
+
+      function fetchWithTimeout(url, ms) {
+        var ctrl = ("AbortController" in window) ? new AbortController() : null;
+        var timer = null;
+        var opts = { method: "GET", cache: "no-store" };
+        if (ctrl) {
+          opts.signal = ctrl.signal;
+          timer = setTimeout(function () { ctrl.abort(); }, ms);
+        }
+        return fetch(url, opts).then(function (r) {
+          if (timer) clearTimeout(timer);
+          return r;
+        }, function (e) {
+          if (timer) clearTimeout(timer);
+          throw e;
+        });
+      }
+
+      /* Ambil semua entries dari API, pakai untuk tanggal terpilih, perbarui monitor.
+         Kalau gagal: tampilkan data cadangan dan beri tahu statusnya. */
+      function refreshFromApi(done) {
+        fetchWithTimeout(API_URL, 15000)
+          .then(function (r) {
+            if (!r.ok) throw new Error("http " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (!data || data.ok !== true || !Array.isArray(data.entries)) throw new Error("format data");
+            apiEntries = data.entries;
+            apiLive = true;
+            setSyncStatus("ok", "Terhubung ke database — data di bawah ini adalah data tersimpan terbaru, sama untuk semua yang membuka halaman ini.");
+            loadEntriesForDate(inpDate.value);
+            renderMonitor();
+            hideRekap();
+            if (done) done(true);
+          })
+          .catch(function () {
+            apiLive = false;
+            setSyncStatus("warn", "Database tidak terjangkau — yang tampil adalah data tersimpan terakhir di halaman ini (cadangan 1 Desember 2026). Input baru tetap masuk monitor & rekap, tapi hanya untuk sesi ini.");
+            loadEntriesForDate(inpDate.value);
+            renderMonitor();
+            if (done) done(false);
+          });
       }
 
       /* ================= FORM: DAFTAR TOKO + PENCARIAN ================= */
@@ -587,15 +666,58 @@
           formMsg.className = "msg err";
           return;
         }
-        var existed = !!entries[code];
-        entries[code] = { total: n.total, ontime: n.ontime };
         var s = STORE_INDEX[code];
-        formMsg.textContent = (existed ? "Diperbarui: " : "Masuk monitor: ") +
-          s.code + " " + s.short + " — " + fmtNum(n.total) + " total, " + fmtNum(n.ontime) +
-          " ontime (" + fmtPct(pctOf(n.total, n.ontime)) + ").";
-        formMsg.className = "msg ok";
+        var iso = inpDate.value;
+        var btn = document.getElementById("btnAdd");
+        /* Tampilkan langsung di monitor sesi ini, lalu simpan ke database */
+        entries[code] = { total: n.total, ontime: n.ontime };
         renderMonitor();
         hideRekap();
+
+        var saveUrl = API_URL + "?action=save&tanggal=" + encodeURIComponent(iso) +
+          "&kode=" + encodeURIComponent(code) + "&total=" + n.total + "&ontime=" + n.ontime;
+        var oldLabel = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = "Menyimpan…";
+        formMsg.textContent = "Menyimpan ke database…";
+        formMsg.className = "msg";
+
+        fetchWithTimeout(saveUrl, 15000)
+          .then(function (r) {
+            if (!r.ok) throw new Error("http " + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (!data || data.ok !== true) throw new Error("simpan gagal");
+            if (localOnly[iso]) delete localOnly[iso][code];
+            formMsg.textContent = "Tersimpan ✓ " + s.code + " " + s.short + " — " + fmtNum(n.total) +
+              " total, " + fmtNum(n.ontime) + " ontime (" + fmtPct(pctOf(n.total, n.ontime)) +
+              "). Angka ini sekarang terlihat oleh semua yang membuka halaman.";
+            formMsg.className = "msg ok";
+            /* Muat ulang dari database supaya monitor sama persis dengan data tersimpan */
+            refreshFromApi(function (ok) {
+              if (!ok) {
+                /* Simpan sudah berhasil, tapi muat ulang gagal: jaga angka tetap tampil di sesi ini */
+                if (!localOnly[iso]) localOnly[iso] = {};
+                localOnly[iso][code] = { total: n.total, ontime: n.ontime };
+                loadEntriesForDate(iso);
+                renderMonitor();
+              }
+              btn.disabled = false;
+              btn.textContent = oldLabel;
+            });
+          })
+          .catch(function () {
+            if (!localOnly[iso]) localOnly[iso] = {};
+            localOnly[iso][code] = { total: n.total, ontime: n.ontime };
+            apiLive = false;
+            setSyncStatus("warn", "Database tidak terjangkau — yang tampil adalah data tersimpan terakhir di halaman ini (cadangan 1 Desember 2026). Input baru tetap masuk monitor & rekap, tapi hanya untuk sesi ini.");
+            formMsg.textContent = "Belum tersimpan ke database (koneksi gagal) — " + s.code + " " + s.short +
+              " hanya masuk monitor & rekap sesi ini. Coba lagi saat koneksi kembali.";
+            formMsg.className = "msg err";
+            btn.disabled = false;
+            btn.textContent = oldLabel;
+          });
       });
 
       /* ================= MONITOR ================= */
@@ -804,16 +926,20 @@
       inpTotal.addEventListener("input", updateCalc);
       inpOntime.addEventListener("input", updateCalc);
       inpDate.addEventListener("change", function () {
-        loadEntriesForDate(inpDate.value);
         formMsg.textContent = "";
+        loadEntriesForDate(inpDate.value);
         hideRekap();
         renderMonitor();
+        setSyncStatus("", "Memuat data " + fmtDateLong(inpDate.value) + " dari database…");
+        refreshFromApi();
       });
 
       /* ================= INIT ================= */
       loadEntriesForDate(inpDate.value);
       buildStoreOptions("");
       renderMonitor();
+      setSyncStatus("", "Memuat data terbaru dari database…");
+      refreshFromApi();
     </script>
   </body>
 </html>
