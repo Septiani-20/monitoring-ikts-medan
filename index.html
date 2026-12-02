@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>Monitoring IKTS Cabang Medan</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #eef4fb;
+        --card: #ffffff;
+        --ink: #16283f;
+        --ink-soft: #4a6076;
+        --line: #cfdff0;
+        --blue: #1663c7;
+        --blue-dark: #0d4a99;
+        --blue-pale: #e3eefb;
+        --green: #15803d;
+        --green-bg: #e6f6ec;
+        --red: #b91c1c;
+        --red-bg: #fdecec;
+        --warn-bg: #fff3d6;
+        --warn-bg-strong: #ffe9b8;
+        --warn-line: #e8a13a;
+        --warn-ink: #8a5a00;
+        --radius: 12px;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      button, select, input, textarea { font: inherit; }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.75rem; }
+
+      .wrap { max-width: 980px; margin: 0 auto; padding: 16px 14px 48px; }
+
+      header.page-head { padding: 10px 2px 4px; }
+      header.page-head h1 {
+        margin: 0 0 4px;
+        font-size: 1.55rem;
+        line-height: 1.2;
+        color: var(--blue-dark);
+        letter-spacing: -0.01em;
+      }
+      header.page-head p { margin: 0; color: var(--ink-soft); font-size: 0.95rem; }
+
+      section.card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-top: 16px;
+      }
+      section.card > h2 {
+        margin: 0 0 4px;
+        font-size: 1.15rem;
+        color: var(--blue-dark);
+      }
+      section.card > p.sub { margin: 0 0 14px; color: var(--ink-soft); font-size: 0.9rem; }
+
+      .grid { display: grid; gap: 12px; }
+      @media (min-width: 640px) {
+        .grid.cols-2 { grid-template-columns: 1fr 1fr; }
+        .grid.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      }
+      label.field { display: block; }
+      label.field > span {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink-soft);
+        margin-bottom: 5px;
+      }
+      input[type="date"], input[type="number"], input[type="search"], select {
+        width: 100%;
+        padding: 9px 11px;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        background: #fff;
+        color: var(--ink);
+      }
+      input:focus, select:focus, textarea:focus {
+        outline: 2px solid var(--blue);
+        outline-offset: 1px;
+        border-color: var(--blue);
+      }
+
+      .calc {
+        margin-top: 14px;
+        background: var(--blue-pale);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px 16px;
+      }
+      @media (min-width: 640px) { .calc { grid-template-columns: repeat(4, 1fr); } }
+      .calc .item .k { font-size: 0.78rem; color: var(--ink-soft); font-weight: 600; }
+      .calc .item .v { font-size: 1.25rem; font-weight: 700; color: var(--blue-dark); }
+      .calc .item .v.small { font-size: 1rem; }
+
+      .pill {
+        display: inline-block;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        white-space: nowrap;
+      }
+      .pill.pass { background: var(--green-bg); color: var(--green); }
+      .pill.fail { background: var(--red-bg); color: var(--red); }
+      .pill.none { background: var(--warn-bg); color: var(--warn-ink); }
+
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        padding: 10px 16px;
+        font-weight: 600;
+        cursor: pointer;
+        text-decoration: none;
+        min-height: 2.75rem;
+      }
+      .btn-primary { background: var(--blue); color: #fff; }
+      .btn-primary:hover { background: var(--blue-dark); }
+      .btn-ghost { background: #fff; color: var(--blue-dark); border-color: var(--line); }
+      .btn-ghost:hover { background: var(--blue-pale); }
+      .btn-wa { background: #1faa55; color: #fff; }
+      .btn-wa:hover { background: #178a45; }
+      .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+      .btn-row .btn { flex: 1 1 160px; }
+
+      .msg { margin-top: 12px; font-size: 0.92rem; min-height: 1.3em; }
+      .msg.ok { color: var(--green); font-weight: 600; }
+      .msg.err { color: var(--red); font-weight: 600; }
+
+      textarea#rekapText {
+        width: 100%;
+        min-height: 220px;
+        margin-top: 12px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fbfdff;
+        color: var(--ink);
+        font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+        font-size: 0.85rem;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+      .hidden { display: none !important; }
+
+      /* ---------- Monitor ---------- */
+      .branch-panel {
+        background: var(--blue-dark);
+        color: #fff;
+        border-radius: var(--radius);
+        padding: 16px;
+        margin-top: 4px;
+      }
+      .branch-panel h3 { margin: 0 0 2px; font-size: 1.05rem; }
+      .branch-panel .date-line { font-size: 0.85rem; opacity: 0.85; margin-bottom: 12px; }
+      .branch-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 14px; }
+      @media (min-width: 640px) { .branch-stats { grid-template-columns: repeat(5, 1fr); } }
+      .branch-stats .k { font-size: 0.75rem; opacity: 0.85; font-weight: 600; }
+      .branch-stats .v { font-size: 1.3rem; font-weight: 700; }
+      .branch-panel .pill.pass { background: #d9f5e3; }
+      .branch-panel .pill.fail { background: #ffd9d9; }
+
+      .am-grid { display: grid; gap: 10px; margin-top: 14px; }
+      @media (min-width: 700px) { .am-grid { grid-template-columns: 1fr 1fr; } }
+      .am-card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        background: #fbfdff;
+      }
+      .am-card .am-name { font-weight: 700; color: var(--blue-dark); font-size: 0.98rem; }
+      .am-card .am-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 6px; font-size: 0.88rem; color: var(--ink-soft); }
+      .am-card .am-pct { font-size: 1.15rem; font-weight: 700; color: var(--ink); }
+
+      .am-section { margin-top: 22px; }
+      .am-section > h3 {
+        margin: 0 0 10px;
+        font-size: 1.02rem;
+        color: var(--blue-dark);
+        border-bottom: 2px solid var(--blue-pale);
+        padding-bottom: 6px;
+      }
+      .am-section > h3 .am-count { color: var(--ink-soft); font-weight: 500; font-size: 0.85rem; }
+
+      .ac-block {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 14px;
+        margin-bottom: 12px;
+        background: #fff;
+      }
+      .ac-block.has-missing { border: 2px solid var(--warn-line); background: #fffdf5; }
+      .ac-block.all-missing { border: 2px solid var(--warn-line); background: var(--warn-bg); }
+      .ac-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+      .ac-head .ac-name { font-weight: 700; font-size: 0.98rem; }
+      .ac-head .ac-pct { font-weight: 700; color: var(--blue-dark); }
+      .ac-head .ac-meta { color: var(--ink-soft); font-size: 0.85rem; }
+      .ac-head .spacer { flex: 1; }
+      .bar {
+        height: 8px;
+        background: var(--blue-pale);
+        border-radius: 999px;
+        overflow: hidden;
+        margin: 9px 0 11px;
+      }
+      .bar > div { height: 100%; background: var(--blue); border-radius: 999px; }
+      .bar > div.pass { background: var(--green); }
+      .bar > div.fail { background: #e07840; }
+
+      .store-rows { display: grid; gap: 6px; }
+      .store-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 10px;
+        padding: 8px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        font-size: 0.9rem;
+      }
+      .store-row .s-code { font-weight: 700; min-width: 86px; }
+      .store-row .s-name { color: var(--ink-soft); font-size: 0.82rem; flex: 1 1 140px; }
+      .store-row .s-nums { font-variant-numeric: tabular-nums; }
+      .store-row .s-pct { font-weight: 700; font-variant-numeric: tabular-nums; }
+      .store-row.missing {
+        background: var(--warn-bg);
+        border-color: var(--warn-line);
+        color: var(--warn-ink);
+      }
+      .store-row.missing .s-name { color: var(--warn-ink); opacity: 0.85; }
+      .store-row.missing .s-flag { font-weight: 700; font-size: 0.8rem; letter-spacing: 0.03em; }
+
+      footer.note { margin-top: 22px; color: var(--ink-soft); font-size: 0.85rem; text-align: center; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="page-head">
+        <h1>Monitoring IKTS Cabang Medan</h1>
+        <p>Input laporan SAPA harian dan monitor progress 99 toko SAPA di bawah 7 AM Cabang Medan. Gerbang kelulusan: %Ontime &ge; 98%.</p>
+      </header>
+
+      <!-- ============ FORM INPUT ============ -->
+      <section class="card" aria-labelledby="formTitle">
+        <h2 id="formTitle">Input Laporan SAPA Harian</h2>
+        <p class="sub">Pilih tanggal dan toko, lalu isi Total Order dan Ontime. Late, %Ontime, dan jatah late dihitung otomatis.</p>
+
+        <div class="grid cols-2">
+          <label class="field">
+            <span>Tanggal laporan</span>
+            <input type="date" id="inpDate" value="2026-12-01" />
+          </label>
+          <label class="field">
+            <span>Cari toko (kode / kode singkat / nama)</span>
+            <input type="search" id="inpSearch" placeholder="cth: W015, MBKS, atau Batang Kuis" autocomplete="off" />
+          </label>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <label class="field">
+            <span>Toko</span>
+            <select id="inpStore"></select>
+          </label>
+        </div>
+
+        <div class="grid cols-2" style="margin-top:12px;">
+          <label class="field">
+            <span>Total Order</span>
+            <input type="number" id="inpTotal" min="0" step="1" inputmode="numeric" placeholder="cth: 113" />
+          </label>
+          <label class="field">
+            <span>Ontime</span>
+            <input type="number" id="inpOntime" min="0" step="1" inputmode="numeric" placeholder="cth: 108" />
+          </label>
+        </div>
+
+        <div class="calc" aria-live="polite">
+          <div class="item"><div class="k">Late</div><div class="v" id="calcLate">–</div></div>
+          <div class="item"><div class="k">%Ontime</div><div class="v" id="calcPct">–</div></div>
+          <div class="item"><div class="k">Jatah late (2%)</div><div class="v" id="calcAllow">–</div></div>
+          <div class="item"><div class="k">Status gerbang 98%</div><div class="v small" id="calcStatus"><span class="pill none">BELUM DIISI</span></div></div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="btnAdd">Tambahkan ke Monitor</button>
+        </div>
+        <div class="msg" id="formMsg" aria-live="polite"></div>
+      </section>
+
+      <!-- ============ REKAP ============ -->
+      <section class="card" aria-labelledby="rekapTitle">
+        <h2 id="rekapTitle">Rekap Malam</h2>
+        <p class="sub">Susun teks rekap laporan untuk tanggal yang dipilih, dikelompokkan per AM lalu per AC (format TOKO/Total/Ontime/%). Hanya toko yang sudah input yang masuk rekap.</p>
+        <div class="btn-row" style="margin-top:0;">
+          <button type="button" class="btn btn-primary" id="btnBuildRekap">Buat Teks Rekap</button>
+          <button type="button" class="btn btn-ghost hidden" id="btnCopy">Salin Teks</button>
+          <a class="btn btn-wa hidden" id="btnWA" href="#" target="_blank" rel="noopener">Kirim via WhatsApp</a>
+        </div>
+        <textarea id="rekapText" class="hidden" readonly></textarea>
+        <div class="msg" id="rekapMsg" aria-live="polite"></div>
+      </section>
+
+      <!-- ============ MONITOR ============ -->
+      <section class="card" aria-labelledby="monTitle">
+        <h2 id="monTitle">Monitor Progress Toko, AC &amp; AM</h2>
+        <p class="sub">Ringkasan untuk tanggal <strong id="monDateLabel">1 Desember 2026</strong>. Toko yang belum input ditandai kuning-oranye.</p>
+
+        <div class="branch-panel" id="branchPanel"></div>
+        <div class="am-grid" id="amGrid"></div>
+        <div id="acSections"></div>
+      </section>
+
+      <footer class="note">Halaman ini hanya menghitung di perangkat ini selama halaman terbuka — tidak ada data yang disimpan atau dikirim ke mana pun.</footer>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ================= DATA: 99 toko, 7 AM ================= */
+      var DATA = [
+        { am: "ANDI RUSLI", acs: [
+          { ac: "SEPTIANI", stores: [
+            ["W015","MBKS","MEDAN BATANG KUIS"], ["W042","UBKS","UTAMA BATANG KUIS"], ["W561","DSKL","DESA KOLAM"] ] },
+          { ac: "OKI YUDISTIA", stores: [ ["W562","BDRS","BANDAR SETIA"] ] },
+          { ac: "ROGA EXAUDI SEMBIRING", stores: [ ["W785","DSBR","DS BROMO MEDAN"] ] },
+          { ac: "FIRMANSYAH AKBAR", stores: [
+            ["W071","MREL","PERINTIS KEMERDEKAAN"], ["W190","KLRY","MARELAN 2"], ["W365","PIKA","PAYA PASIR"], ["W875","PAPR","KLAMBIR LIMA RAYA"] ] },
+          { ac: "ELSE NAINGGOLAN", stores: [ ["W076","AYAHANDA","AYAHANDA"] ] },
+          { ac: "AGUNG FIBRI SUHARYANTO", stores: [ ["W395","CTRA","CINTA RAKYAT"], ["W837","DSCA","DS CEMARA ASRI"] ] },
+          { ac: "HARIYANTO", stores: [ ["W858","DSRG","DS RINGROAD"] ] }
+        ]},
+        { am: "BAGUS PRIBADI", acs: [
+          { ac: "AGUNG SETIAWAN", stores: [ ["W493","RWIT","RAWANG ITEK - P.LABU"], ["W617","LHOK","LHOKSUKON 2"] ] },
+          { ac: "AGUS ISTANTO", stores: [
+            ["W437","GEUD","GEUDONG"], ["W459","CNDL","CUNDA-LHOKSEUMAWE"], ["W533","DWNT","DEWANTARA"], ["W734","GMPN","GAMPONG PANGGOI"] ] },
+          { ac: "GEVRI ANGGA HERYANDA", stores: [
+            ["W431","JNDT","IR JUANDA TAMIANG"], ["W487","JAYN","JALAN AHMAD YANI"], ["W488","AYRA","AHMAD YANI RAYA"] ] },
+          { ac: "JUNI NASRULLAH", stores: [ ["W554","SMTG","SIMPANG TIGA"], ["W606","SNGD","SENGEDA"] ] },
+          { ac: "MEDI IRWANSYAH", stores: [
+            ["W204","THBR","THAMRIN BRANDAN"], ["W249","TJPR","TANJUNG PURA"], ["W324","SSIR","SEI SIUR"] ] },
+          { ac: "MUHAMMAD HAKIM", stores: [
+            ["W196","SDST","SUDIRMAN STABAT"], ["W243","AHTD","AMIR HAMZAH TANDEM"], ["W502","WMST","WAMPU STABAT"] ] }
+        ]},
+        { am: "DONI OSRIZAL", acs: [
+          { ac: "EKO ARDIYANTO", stores: [
+            ["W334","DGKR","DAGANG KERAWAN"], ["W361","AKPC","AEK PANCUR"], ["W377","RLMN","RAYA LIMAU MANIS"] ] },
+          { ac: "GUNAWAN SAPUTRA", stores: [
+            ["W096","TBKR","TEMBAKAU RAYA"], ["W233","PCBT","PANCUR BATU"], ["W547","BTAN","BESAR TANJUNG ANOM"] ] },
+          { ac: "IBNU KHAEDAR", stores: [ ["W690","TMKC","TANAH MERAH-KUTACANE"] ] },
+          { ac: "JEFPRI MANURUNG", stores: [ ["W227","KTKJ","KUTACANE KABANJAHE"], ["W363","MREK","MEREK"] ] },
+          { ac: "SRI JAYANTO", stores: [ ["W224","JGBR","J. GINTING BERASTAGI"] ] }
+        ]},
+        { am: "HARIYANTO", acs: [
+          { ac: "AFRIZAL KURNIAWAN", stores: [ ["W002","KMSL","KAPT. MUSLIM"] ] },
+          { ac: "AGUS HARYANTO", stores: [
+            ["W344","SPBM","SIMPANG BOM"], ["W428","TNAS","TANI ASLI"], ["W539","PNTM","PANTAI TIMUR"] ] },
+          { ac: "DAMAN", stores: [
+            ["W069","DLT2","DELI TUA 2"], ["W217","DLT3","DELI TUA 3"], ["W340","TTKN","TITI KUNING"], ["W348","MRDT","MARENDAL DUSUN TUJUH"] ] },
+          { ac: "RIKKY IRWANSYAH", stores: [
+            ["W390","WHBJ","WAHIDIN-BINJAI"], ["W417","TAHB","T AMIR HAMZAH BINJAI"], ["W490","SHBJ","SOEKARNO HATTA BNJ"] ] },
+          { ac: "RUDIANSYAH MDN", stores: [ ["W113","EKSR","EKA SURYA"], ["W427","SPER","SIMPANG EKA RASMI"] ] },
+          { ac: "SANDRI IRAWAN", stores: [
+            ["W422","SMHD","SAMANHUDI"], ["W423","KBLD","KEBUN LADA"], ["W460","TSBJ","TANAH SERIBU-BINJAI"] ] }
+        ]},
+        { am: "MUHAMMAD ALIM ARROSYADI", acs: [
+          { ac: "DOSMA J.P SIDABUTAR", stores: [ ["W512","BUAS","BUDI UTOMO ASAHAN"] ] },
+          { ac: "ENDANG ESTAURINA SITUMORANG", stores: [ ["W297","PRTH","PERTAHANAN 2"], ["W496","BGSR","BANGUN SARI"] ] },
+          { ac: "MUHAMAD LIENDI", stores: [ ["W374","KTGL","KOTA GALUH"], ["W491","SDPK","SUDIRMAN PAKAM"] ] },
+          { ac: "PREDI WASITO", stores: [ ["W154","SBTT","SETIA BUDI T.TINGGI"], ["W184","FRDS","FIRDAUS"] ] },
+          { ac: "RISAL FERNANDO MANURUNG", stores: [
+            ["W290","PKBT","P.KMERDEKAAN BTUBARA"], ["W291","SDBT","SUDIRMAN BATUBARA"], ["W747","ARPT","AIR PUTIH"] ] },
+          { ac: "SHOLICHIN BIN WARYADI", stores: [
+            ["W206","GLNG","GALANG 2"], ["W373","KBKL","KEBUN KELAPA"], ["W441","PGMR","PAGAR MERBAU"] ] },
+          { ac: "SURYA DARMA TANJUNG", stores: [ ["W083","SDTT","SUDIRMAN 2 T.TINGGI"], ["W283","DRTT","DARAT T.TINGGI"] ] }
+        ]},
+        { am: "SIGIT PANGESTU", acs: [
+          { ac: "AGUS TRIYONO MDN", stores: [ ["W637","PMBR","PEMUDA BIREUEN"] ] },
+          { ac: "DANANG PRATAMA", stores: [ ["W456","BTAB","BATOH-ACEH BESAR"], ["W520","HSDK","HASAN DEK"] ] },
+          { ac: "INDRA SYAHPUTRA", stores: [
+            ["W517","TNAR","JL.T.NYAK ARIEF"], ["W536","PCBR","POCUT BAREN"], ["W550","AMLD","AMD LAMDOM"] ] },
+          { ac: "RACHMAT SAPUTRA", stores: [ ["W447","AJUN","AJUN"], ["W453","MIAB","MATA IE-ACEH BESAR"] ] }
+        ]},
+        { am: "TRI UTOYO", acs: [
+          { ac: "ABDIKUSUMA WARDANA ARITONANG", stores: [
+            ["W089","ASKM","ASAHAN KM 4"], ["W151","STMO","SUTOMO"], ["W183","AHYN","AHMAD YANI"] ] },
+          { ac: "AHMAD NASORI", stores: [
+            ["W133","ADIR","ADE IRMA"], ["W258","RJPB","RAJAMIN PURBA"], ["W501","TJPG","TANJUNG PINGGIR"] ] },
+          { ac: "AL DHONI AKBAR", stores: [
+            ["W090","DPJT","DI PANJAITAN"], ["W138","MDSN","MEDAN - SIANTAR"], ["W198","MLSR","MELANTON SIREGAR"], ["W486","TNJW","TANAH JAWA"] ] },
+          { ac: "ARNADA JUNIWEN SIMANUNGKALIT", stores: [ ["W201","KRPD","KARTINI PERDAGANGAN"] ] },
+          { ac: "HARI PITRA", stores: [
+            ["W603","STSB","SUTOYO SIBOLGA"], ["W640","SRTT","SM RAJA TARUTUNG"], ["W929","PNGR","PANGURURAN"] ] },
+          { ac: "JUWITO", stores: [
+            ["W465","SDSP","SUDIRMAN SP. TEKAP"], ["W497","SPLD","SOEPRAPTO LOBE DAUD"], ["W510","RHNG","RAHUNING"] ] },
+          { ac: "STEFANUS TUGIYATNO", stores: [ ["W387","BKPN","BUKIT KOTA PINANG"] ] },
+          { ac: "TAUFIQ RAMADAN", stores: [ ["W371","KPBR","KAMPUNG BARU"], ["W524","AKKP","AEK KANOPAN"] ] }
+        ]}
+      ];
+
+      /* Data awal: laporan 1 Desember 2026 — [Total, Ontime] */
+      var SEED_DATE = "2026-12-01";
+      var SEED = {
+        "W015": [113, 108], "W042": [87, 86], "W561": [69, 68],
+        "W562": [65, 64], "W785": [482, 432], "W365": [52, 45],
+        "W076": [154, 97], "W837": [464, 315], "W858": [342, 291]
+      };
+
+      var GATE = 98;
+      var TOTAL_STORES = 0;
+      var STORE_INDEX = {}; /* code -> {code, short, name, ac, am} */
+      DATA.forEach(function (amObj) {
+        amObj.acs.forEach(function (acObj) {
+          acObj.stores.forEach(function (s) {
+            STORE_INDEX[s[0]] = { code: s[0], short: s[1], name: s[2], ac: acObj.ac, am: amObj.am };
+            TOTAL_STORES++;
+          });
+        });
+      });
+
+      /* entries: code -> {total, ontime} untuk tanggal terpilih (hanya di memori sesi) */
+      var entries = {};
+
+      /* ================= HELPERS ================= */
+      function fmtNum(n) {
+        return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+      }
+      function fmtPct(p) {
+        return p.toFixed(2).replace(".", ",") + "%";
+      }
+      function pctOf(total, ontime) {
+        return total > 0 ? (ontime / total) * 100 : 0;
+      }
+      function statusPill(total, ontime) {
+        if (!total) return '<span class="pill none">BELUM INPUT</span>';
+        return pctOf(total, ontime) >= GATE
+          ? '<span class="pill pass">LULUS</span>'
+          : '<span class="pill fail">BELUM LULUS</span>';
+      }
+      var MONTHS_ID = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+      function fmtDateLong(iso) {
+        if (!iso) return "—";
+        var parts = iso.split("-");
+        var d = parseInt(parts[2], 10), m = parseInt(parts[1], 10), y = parts[0];
+        return d + " " + MONTHS_ID[m - 1] + " " + y;
+      }
+      function fmtDateShort(iso) {
+        if (!iso) return "—";
+        var parts = iso.split("-");
+        return parts[2] + " " + MONTHS_ID[parseInt(parts[1], 10) - 1].toUpperCase() + " " + parts[0];
+      }
+      function esc(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
+      /* ================= STATE PER TANGGAL ================= */
+      function loadEntriesForDate(iso) {
+        entries = {};
+        if (iso === SEED_DATE) {
+          Object.keys(SEED).forEach(function (code) {
+            entries[code] = { total: SEED[code][0], ontime: SEED[code][1] };
+          });
+        }
+      }
+
+      /* ================= FORM: DAFTAR TOKO + PENCARIAN ================= */
+      var selStore = document.getElementById("inpStore");
+      var inpSearch = document.getElementById("inpSearch");
+
+      function buildStoreOptions(query) {
+        var q = (query || "").trim().toLowerCase();
+        var prev = selStore.value;
+        selStore.innerHTML = "";
+        var firstValue = null;
+        DATA.forEach(function (amObj) {
+          amObj.acs.forEach(function (acObj) {
+            var matched = acObj.stores.filter(function (s) {
+              if (!q) return true;
+              return s[0].toLowerCase().indexOf(q) >= 0 ||
+                     s[1].toLowerCase().indexOf(q) >= 0 ||
+                     s[2].toLowerCase().indexOf(q) >= 0;
+            });
+            if (!matched.length) return;
+            var group = document.createElement("optgroup");
+            group.label = "AM " + amObj.am + " — AC " + acObj.ac;
+            matched.forEach(function (s) {
+              var opt = document.createElement("option");
+              opt.value = s[0];
+              opt.textContent = s[0] + " " + s[1] + " — " + s[2];
+              group.appendChild(opt);
+              if (firstValue === null) firstValue = s[0];
+            });
+            selStore.appendChild(group);
+          });
+        });
+        if (prev && STORE_INDEX[prev] && selStore.querySelector('option[value="' + prev + '"]')) {
+          selStore.value = prev;
+        } else if (firstValue) {
+          selStore.value = firstValue;
+        }
+        updateCalc();
+      }
+
+      /* ================= KALKULASI FORM ================= */
+      var inpDate = document.getElementById("inpDate");
+      var inpTotal = document.getElementById("inpTotal");
+      var inpOntime = document.getElementById("inpOntime");
+      var formMsg = document.getElementById("formMsg");
+
+      function readNums() {
+        var t = inpTotal.value === "" ? null : parseInt(inpTotal.value, 10);
+        var o = inpOntime.value === "" ? null : parseInt(inpOntime.value, 10);
+        if (t !== null && isNaN(t)) t = null;
+        if (o !== null && isNaN(o)) o = null;
+        return { total: t, ontime: o };
+      }
+
+      function updateCalc() {
+        var n = readNums();
+        var lateEl = document.getElementById("calcLate");
+        var pctEl = document.getElementById("calcPct");
+        var allowEl = document.getElementById("calcAllow");
+        var statusEl = document.getElementById("calcStatus");
+        if (n.total === null || n.ontime === null || n.total < 0 || n.ontime < 0) {
+          lateEl.textContent = "–"; pctEl.textContent = "–"; allowEl.textContent = "–";
+          statusEl.innerHTML = '<span class="pill none">BELUM DIISI</span>';
+          return;
+        }
+        var late = n.total - n.ontime;
+        lateEl.textContent = fmtNum(late);
+        allowEl.textContent = fmtNum(Math.floor(n.total * 0.02)) + " order";
+        if (n.total === 0) {
+          pctEl.textContent = "–";
+          statusEl.innerHTML = '<span class="pill none">TOTAL 0</span>';
+          return;
+        }
+        var p = pctOf(n.total, n.ontime);
+        pctEl.textContent = fmtPct(p);
+        statusEl.innerHTML = late < 0
+          ? '<span class="pill fail">ONTIME &gt; TOTAL</span>'
+          : (p >= GATE ? '<span class="pill pass">LULUS</span>' : '<span class="pill fail">BELUM LULUS</span>');
+      }
+
+      document.getElementById("btnAdd").addEventListener("click", function () {
+        formMsg.textContent = "";
+        formMsg.className = "msg";
+        var code = selStore.value;
+        var n = readNums();
+        if (!code || !STORE_INDEX[code]) {
+          formMsg.textContent = "Pilih toko dulu dari daftar.";
+          formMsg.className = "msg err";
+          return;
+        }
+        if (n.total === null || n.ontime === null) {
+          formMsg.textContent = "Isi Total Order dan Ontime dulu.";
+          formMsg.className = "msg err";
+          return;
+        }
+        if (n.total < 0 || n.ontime < 0) {
+          formMsg.textContent = "Angka tidak boleh negatif.";
+          formMsg.className = "msg err";
+          return;
+        }
+        if (n.ontime > n.total) {
+          formMsg.textContent = "Ontime tidak boleh lebih besar dari Total Order.";
+          formMsg.className = "msg err";
+          return;
+        }
+        var existed = !!entries[code];
+        entries[code] = { total: n.total, ontime: n.ontime };
+        var s = STORE_INDEX[code];
+        formMsg.textContent = (existed ? "Diperbarui: " : "Masuk monitor: ") +
+          s.code + " " + s.short + " — " + fmtNum(n.total) + " total, " + fmtNum(n.ontime) +
+          " ontime (" + fmtPct(pctOf(n.total, n.ontime)) + ").";
+        formMsg.className = "msg ok";
+        renderMonitor();
+        hideRekap();
+      });
+
+      /* ================= MONITOR ================= */
+      function aggStores(stores) {
+        var a = { total: 0, ontime: 0, input: 0, count: stores.length };
+        stores.forEach(function (s) {
+          var e = entries[s[0]];
+          if (e) { a.total += e.total; a.ontime += e.ontime; a.input++; }
+        });
+        a.late = a.total - a.ontime;
+        a.pct = pctOf(a.total, a.ontime);
+        return a;
+      }
+
+      function renderMonitor() {
+        var iso = inpDate.value;
+        document.getElementById("monDateLabel").textContent = fmtDateLong(iso);
+
+        /* Panel cabang */
+        var all = [];
+        DATA.forEach(function (amObj) {
+          amObj.acs.forEach(function (acObj) { all = all.concat(acObj.stores); });
+        });
+        var b = aggStores(all);
+        document.getElementById("branchPanel").innerHTML =
+          "<h3>Total Cabang Medan</h3>" +
+          '<div class="date-line">' + esc(fmtDateLong(iso)) + " · " + b.input + " dari " + TOTAL_STORES + " toko sudah input</div>" +
+          '<div class="branch-stats">' +
+            '<div><div class="k">Total Order</div><div class="v">' + fmtNum(b.total) + "</div></div>" +
+            '<div><div class="k">Ontime</div><div class="v">' + fmtNum(b.ontime) + "</div></div>" +
+            '<div><div class="k">Late</div><div class="v">' + fmtNum(b.late) + "</div></div>" +
+            '<div><div class="k">%Ontime Gabungan</div><div class="v">' + (b.total ? fmtPct(b.pct) : "–") + "</div></div>" +
+            '<div><div class="k">Status Gerbang 98%</div><div class="v">' + (b.total ? statusPill(b.total, b.ontime) : '<span class="pill none">BELUM ADA DATA</span>') + "</div></div>" +
+          "</div>";
+
+        /* Panel per AM + blok per AC */
+        var amGridHtml = "";
+        var sectionsHtml = "";
+        DATA.forEach(function (amObj) {
+          var amStores = [];
+          amObj.acs.forEach(function (acObj) { amStores = amStores.concat(acObj.stores); });
+          var a = aggStores(amStores);
+          amGridHtml +=
+            '<div class="am-card">' +
+              '<div class="am-name">AM ' + esc(amObj.am) + "</div>" +
+              '<div class="am-meta">' +
+                '<span class="am-pct">' + (a.total ? fmtPct(a.pct) : "–") + "</span>" +
+                (a.total ? statusPill(a.total, a.ontime) : '<span class="pill none">BELUM INPUT</span>') +
+                "<span>" + fmtNum(a.total) + " order · " + fmtNum(a.ontime) + " ontime · " + fmtNum(a.late) + " late</span>" +
+                "<span>" + a.input + "/" + a.count + " toko input</span>" +
+              "</div>" +
+            "</div>";
+
+          sectionsHtml += '<div class="am-section"><h3>AM ' + esc(amObj.am) +
+            ' <span class="am-count">— ' + a.input + " dari " + a.count + " toko sudah input · " +
+            (a.total ? fmtPct(a.pct) : "belum ada data") + "</span></h3>";
+
+          amObj.acs.forEach(function (acObj) {
+            var c = aggStores(acObj.stores);
+            var missing = c.count - c.input;
+            var cls = "ac-block";
+            if (missing > 0 && c.input === 0) cls += " all-missing";
+            else if (missing > 0) cls += " has-missing";
+            var barCls = !c.total ? "" : (c.pct >= GATE ? "pass" : "fail");
+            var barW = c.total ? Math.min(100, c.pct) : 0;
+
+            sectionsHtml += '<div class="' + cls + '">' +
+              '<div class="ac-head">' +
+                '<span class="ac-name">AC ' + esc(acObj.ac) + "</span>" +
+                '<span class="ac-pct">' + (c.total ? fmtPct(c.pct) : "–") + "</span>" +
+                (c.total ? statusPill(c.total, c.ontime) : "") +
+                '<span class="spacer"></span>' +
+                '<span class="ac-meta">' + c.input + "/" + c.count + " toko input · " +
+                  fmtNum(c.total) + " order · " + fmtNum(c.ontime) + " ontime · " + fmtNum(c.late) + " late</span>" +
+              "</div>" +
+              '<div class="bar"><div class="' + barCls + '" style="width:' + barW + '%"></div></div>' +
+              '<div class="store-rows">';
+
+            acObj.stores.forEach(function (s) {
+              var e = entries[s[0]];
+              if (e) {
+                var p = pctOf(e.total, e.ontime);
+                sectionsHtml += '<div class="store-row">' +
+                  '<span class="s-code">' + esc(s[1]) + "</span>" +
+                  '<span class="s-name">' + esc(s[0]) + " · " + esc(s[2]) + "</span>" +
+                  '<span class="s-nums">' + fmtNum(e.total) + " total · " + fmtNum(e.ontime) + " ontime · " + fmtNum(e.total - e.ontime) + " late</span>" +
+                  '<span class="s-pct">' + fmtPct(p) + "</span>" +
+                  statusPill(e.total, e.ontime) +
+                  "</div>";
+              } else {
+                sectionsHtml += '<div class="store-row missing">' +
+                  '<span class="s-code">' + esc(s[1]) + "</span>" +
+                  '<span class="s-name">' + esc(s[0]) + " · " + esc(s[2]) + "</span>" +
+                  '<span class="s-flag">BELUM INPUT</span>' +
+                  "</div>";
+              }
+            });
+
+            sectionsHtml += "</div></div>";
+          });
+
+          sectionsHtml += "</div>";
+        });
+        document.getElementById("amGrid").innerHTML = amGridHtml;
+        document.getElementById("acSections").innerHTML = sectionsHtml;
+      }
+
+      /* ================= REKAP ================= */
+      var rekapText = document.getElementById("rekapText");
+      var btnCopy = document.getElementById("btnCopy");
+      var btnWA = document.getElementById("btnWA");
+      var rekapMsg = document.getElementById("rekapMsg");
+
+      function hideRekap() {
+        rekapText.classList.add("hidden");
+        btnCopy.classList.add("hidden");
+        btnWA.classList.add("hidden");
+        rekapText.value = "";
+        rekapMsg.textContent = "";
+      }
+
+      function buildRekap() {
+        var iso = inpDate.value;
+        var lines = [];
+        lines.push("*LAPORAN SAPA CLOSING HARIAN*");
+        lines.push("*" + fmtDateShort(iso) + " — CABANG MEDAN*");
+        lines.push("");
+        var inputCount = 0;
+        DATA.forEach(function (amObj) {
+          var amLines = [];
+          amObj.acs.forEach(function (acObj) {
+            var acLines = [];
+            acObj.stores.forEach(function (s) {
+              var e = entries[s[0]];
+              if (e) {
+                acLines.push(s[1] + "/" + e.total + "/" + e.ontime + "/" + fmtPct(pctOf(e.total, e.ontime)));
+                inputCount++;
+              }
+            });
+            if (acLines.length) {
+              amLines.push("# *AC " + acObj.ac + "*");
+              amLines = amLines.concat(acLines);
+              amLines.push("");
+            }
+          });
+          if (amLines.length) {
+            lines.push("*AM " + amObj.am + "*");
+            lines = lines.concat(amLines);
+          }
+        });
+        if (!inputCount) return null;
+        var all = [];
+        DATA.forEach(function (amObj) {
+          amObj.acs.forEach(function (acObj) { all = all.concat(acObj.stores); });
+        });
+        var b = aggStores(all);
+        lines.push("*TOTAL CABANG MEDAN*");
+        lines.push(fmtNum(b.total) + " order / " + fmtNum(b.ontime) + " ontime / " + fmtPct(b.pct) +
+          " — " + (b.pct >= GATE ? "LULUS" : "BELUM LULUS") + " gerbang 98%");
+        lines.push("Toko sudah input: " + inputCount + " dari " + TOTAL_STORES);
+        lines.push("");
+        lines.push("Terima kasih 🙏");
+        return lines.join("\n");
+      }
+
+      document.getElementById("btnBuildRekap").addEventListener("click", function () {
+        var text = buildRekap();
+        rekapMsg.textContent = "";
+        rekapMsg.className = "msg";
+        if (!text) {
+          hideRekap();
+          rekapMsg.textContent = "Belum ada toko yang input untuk tanggal ini, rekap belum bisa dibuat.";
+          rekapMsg.className = "msg err";
+          return;
+        }
+        rekapText.value = text;
+        rekapText.classList.remove("hidden");
+        btnCopy.classList.remove("hidden");
+        btnWA.classList.remove("hidden");
+        btnWA.href = "https://wa.me/?text=" + encodeURIComponent(text);
+      });
+
+      btnCopy.addEventListener("click", function () {
+        rekapMsg.textContent = "";
+        rekapMsg.className = "msg";
+        function done() {
+          rekapMsg.textContent = "Teks rekap tersalin. Tinggal tempel di grup WhatsApp.";
+          rekapMsg.className = "msg ok";
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(rekapText.value).then(done, function () {
+            rekapText.select();
+            document.execCommand("copy");
+            done();
+          });
+        } else {
+          rekapText.select();
+          document.execCommand("copy");
+          done();
+        }
+      });
+
+      /* ================= EVENTS ================= */
+      inpSearch.addEventListener("input", function () { buildStoreOptions(inpSearch.value); });
+      selStore.addEventListener("change", updateCalc);
+      inpTotal.addEventListener("input", updateCalc);
+      inpOntime.addEventListener("input", updateCalc);
+      inpDate.addEventListener("change", function () {
+        loadEntriesForDate(inpDate.value);
+        formMsg.textContent = "";
+        hideRekap();
+        renderMonitor();
+      });
+
+      /* ================= INIT ================= */
+      loadEntriesForDate(inpDate.value);
+      buildStoreOptions("");
+      renderMonitor();
+    </script>
+  </body>
+</html>
