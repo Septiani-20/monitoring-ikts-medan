@@ -152,6 +152,14 @@
       .sync-note.ok { color: var(--green); font-weight: 600; }
       .sync-note.warn { color: var(--warn-ink); font-weight: 600; }
 
+      .mode-toggle { display: flex; gap: 8px; margin: 0 0 12px; }
+      .mode-btn {
+        font: inherit; font-size: .85rem; font-weight: 700;
+        background: var(--card); color: var(--ink); border: 1.5px solid var(--line);
+        border-radius: 999px; padding: 8px 14px; cursor: pointer; min-height: 2.5rem;
+      }
+      .mode-btn.active { background: var(--blue-dark); color: #ffffff; border-color: var(--blue-dark); }
+
       textarea#rekapText {
         width: 100%;
         min-height: 220px;
@@ -329,7 +337,11 @@
       <!-- ============ MONITOR ============ -->
       <section class="card" aria-labelledby="monTitle">
         <h2 id="monTitle">Monitor Progress Toko, AC &amp; AM</h2>
-        <p class="sub">Ringkasan untuk tanggal <strong id="monDateLabel">1 Desember 2026</strong>. Toko yang belum input ditandai kuning-oranye.</p>
+        <p class="sub" id="monSub">Ringkasan untuk tanggal <strong id="monDateLabel">1 Desember 2026</strong>. Toko yang belum input ditandai kuning-oranye.</p>
+        <div class="mode-toggle" role="group" aria-label="Tampilan monitor">
+          <button type="button" class="mode-btn active" id="mode-daily" aria-pressed="true">Harian</button>
+          <button type="button" class="mode-btn" id="mode-cum" aria-pressed="false">Kumulatif s.d. tgl ini</button>
+        </div>
         <div class="sync-note" id="syncStatus" aria-live="polite">Memuat data terbaru dari database…</div>
 
         <div class="branch-panel" id="branchPanel"></div>
@@ -452,6 +464,8 @@
 
       /* entries: code -> {total, ontime} untuk tanggal terpilih */
       var entries = {};
+      /* monitorMode: "daily" = tanggal terpilih saja; "cum" = kumulatif tgl 1 s.d. tanggal terpilih */
+      var monitorMode = "daily";
       /* localOnly: iso -> {code: {total, ontime}} — input sesi ini yang belum tersimpan ke database (API gagal) */
       var localOnly = {};
 
@@ -721,10 +735,51 @@
       });
 
       /* ================= MONITOR ================= */
-      function aggStores(stores) {
+      /* Entries yang dipakai monitor: harian = entries tanggal terpilih;
+         kumulatif = jumlah Total & Ontime semua tanggal dalam bulan yang sama,
+         dari tgl 1 sampai tanggal terpilih. */
+      function entriesForMonitor() {
+        if (monitorMode !== "cum") return entries;
+        var iso = inpDate.value;
+        var month = iso.slice(0, 7);
+        var sums = {};
+        function addRow(code, total, ontime) {
+          if (!sums[code]) sums[code] = { total: 0, ontime: 0 };
+          sums[code].total += total; sums[code].ontime += ontime;
+        }
+        if (apiLive && apiEntries) {
+          apiEntries.forEach(function (row) {
+            if (!row || typeof row.tanggal !== "string") return;
+            if (row.tanggal.slice(0, 7) !== month || row.tanggal > iso) return;
+            if (!STORE_INDEX[row.kode]) return;
+            var t = parseInt(row.total, 10), o = parseInt(row.ontime, 10);
+            if (isNaN(t) || isNaN(o)) return;
+            addRow(row.kode, t, o);
+          });
+        } else {
+          /* Offline: data cadangan 1 Des + input sesi ini yang belum tersimpan. */
+          if (SEED_DATE.slice(0, 7) === month && SEED_DATE <= iso) {
+            Object.keys(SEED).forEach(function (code) { addRow(code, SEED[code][0], SEED[code][1]); });
+          }
+          Object.keys(localOnly).forEach(function (d) {
+            if (d.slice(0, 7) !== month || d > iso) return;
+            var lo = localOnly[d];
+            Object.keys(lo).forEach(function (code) {
+              if (d === SEED_DATE) { sums[code] = { total: lo[code].total, ontime: lo[code].ontime }; }
+              else { addRow(code, lo[code].total, lo[code].ontime); }
+            });
+          });
+        }
+        var out = {};
+        Object.keys(sums).forEach(function (code) { out[code] = sums[code]; });
+        return out;
+      }
+
+      function aggStores(stores, map) {
+        var src = map || entries;
         var a = { total: 0, ontime: 0, input: 0, count: stores.length };
         stores.forEach(function (s) {
-          var e = entries[s[0]];
+          var e = src[s[0]];
           if (e) { a.total += e.total; a.ontime += e.ontime; a.input++; }
         });
         a.late = a.total - a.ontime;
@@ -734,17 +789,24 @@
 
       function renderMonitor() {
         var iso = inpDate.value;
-        document.getElementById("monDateLabel").textContent = fmtDateLong(iso);
+        var view = entriesForMonitor();
+        if (monitorMode === "cum") {
+          document.getElementById("monSub").innerHTML =
+            "Kumulatif 1 " + MONTHS_ID[parseInt(iso.slice(5, 7), 10) - 1] + " s.d. <strong>" + esc(fmtDateLong(iso)) + "</strong> — total semua hari sampai tanggal yang dipilih. Toko yang belum pernah input ditandai kuning-oranye.";
+        } else {
+          document.getElementById("monSub").innerHTML =
+            'Ringkasan untuk tanggal <strong>' + esc(fmtDateLong(iso)) + "</strong>. Toko yang belum input ditandai kuning-oranye.";
+        }
 
         /* Panel cabang */
         var all = [];
         DATA.forEach(function (amObj) {
           amObj.acs.forEach(function (acObj) { all = all.concat(acObj.stores); });
         });
-        var b = aggStores(all);
+        var b = aggStores(all, view);
         document.getElementById("branchPanel").innerHTML =
           "<h3>Total Cabang Medan</h3>" +
-          '<div class="date-line">' + esc(fmtDateLong(iso)) + " · " + b.input + " dari " + TOTAL_STORES + " toko sudah input</div>" +
+          '<div class="date-line">' + (monitorMode === "cum" ? "Kumulatif 1 s.d. " + esc(fmtDateLong(iso)) : esc(fmtDateLong(iso))) + " · " + b.input + " dari " + TOTAL_STORES + " toko sudah input</div>" +
           '<div class="branch-stats">' +
             '<div><div class="k">Total Order</div><div class="v">' + fmtNum(b.total) + "</div></div>" +
             '<div><div class="k">Ontime</div><div class="v">' + fmtNum(b.ontime) + "</div></div>" +
@@ -759,7 +821,7 @@
         DATA.forEach(function (amObj) {
           var amStores = [];
           amObj.acs.forEach(function (acObj) { amStores = amStores.concat(acObj.stores); });
-          var a = aggStores(amStores);
+          var a = aggStores(amStores, view);
           amGridHtml +=
             '<div class="am-card">' +
               '<div class="am-name">AM ' + esc(amObj.am) + "</div>" +
@@ -776,7 +838,7 @@
             (a.total ? fmtPct(a.pct) : "belum ada data") + "</span></h3>";
 
           amObj.acs.forEach(function (acObj) {
-            var c = aggStores(acObj.stores);
+            var c = aggStores(acObj.stores, view);
             var missing = c.count - c.input;
             var cls = "ac-block";
             if (missing > 0 && c.input === 0) cls += " all-missing";
@@ -797,7 +859,7 @@
               '<div class="store-rows">';
 
             acObj.stores.forEach(function (s) {
-              var e = entries[s[0]];
+              var e = view[s[0]];
               if (e) {
                 var p = pctOf(e.total, e.ontime);
                 sectionsHtml += '<div class="store-row">' +
@@ -933,6 +995,17 @@
         setSyncStatus("", "Memuat data " + fmtDateLong(inpDate.value) + " dari database…");
         refreshFromApi();
       });
+
+      function setMonitorMode(mode) {
+        monitorMode = mode;
+        document.getElementById("mode-daily").className = "mode-btn" + (mode === "daily" ? " active" : "");
+        document.getElementById("mode-cum").className = "mode-btn" + (mode === "cum" ? " active" : "");
+        document.getElementById("mode-daily").setAttribute("aria-pressed", mode === "daily" ? "true" : "false");
+        document.getElementById("mode-cum").setAttribute("aria-pressed", mode === "cum" ? "true" : "false");
+        renderMonitor();
+      }
+      document.getElementById("mode-daily").addEventListener("click", function () { setMonitorMode("daily"); });
+      document.getElementById("mode-cum").addEventListener("click", function () { setMonitorMode("cum"); });
 
       /* ================= INIT ================= */
       loadEntriesForDate(inpDate.value);
